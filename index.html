@@ -43,7 +43,7 @@
     position: fixed; inset: 0; z-index: 0; pointer-events: none;
     background: none;
   }
-  main { position: relative; z-index: 1; }
+  main { position: relative; z-index: 1; overflow-x: clip; }   /* nothing may widen the page on phones (clip keeps the sticky hero working) */
 
   .mono {
     font-family: 'JetBrains Mono', monospace; font-size: .75rem;
@@ -143,6 +143,19 @@
   @keyframes wheel { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px); } }
   @keyframes chev { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
   @keyframes cuePulse { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -6px); } }
+  /* On a touch screen the cue is a fingertip swiping up instead of a mouse wheel */
+  .if-touch { display: none; }
+  @media (hover: none) and (pointer: coarse) {
+    .if-mouse { display: none; }
+    .if-touch { display: inline; }
+    .scroll-cue .mouse { width: 22px; height: 40px; border: 0; }
+    .scroll-cue .mouse::before { content: ""; position: absolute; left: 50%; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: 1px; background: rgba(29, 26, 20, .15); }
+    .scroll-cue .mouse i { top: auto; bottom: 0; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px rgba(194, 65, 12, .18); animation: swipe 1.6s cubic-bezier(.5, 0, .3, 1) infinite; }
+    .scroll-cue .chev { order: -1; }
+    .scroll-cue .chev i { transform: rotate(-135deg); margin: 0 0 -5px; }
+    .prompt kbd { display: none; }
+  }
+  @keyframes swipe { 0% { opacity: 0; transform: translateY(0); } 20%, 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px); } }
   @media (prefers-reduced-motion: reduce) { .scroll-cue, .scroll-cue .mouse i, .scroll-cue .chev i { animation: none; } }
   /* The opening view sits straight on the photo-real scene: white type with a soft shadow */
   #hero, #hero .mono, #hero .tag { color: #fff; }
@@ -187,11 +200,12 @@
   .skill-group h3 { margin-bottom: 14px; }
   .chips { display: flex; flex-wrap: wrap; gap: 10px; }
   .chip {
+    position: relative; top: 0;
     padding: 10px 18px; border: 1px solid var(--line); border-radius: 999px; background: var(--glass);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    transition: background .3s, color .3s, transform .3s;
+    transition: background .3s, color .3s, top .3s;   /* never transition transform: GSAP owns it for the pop-in */
   }
-  .chip:hover { background: var(--fg); color: var(--bg); transform: translateY(-3px); }
+  .chip:hover { background: var(--fg); color: var(--bg); top: -3px; }
 
   .marquee {
     position: relative; z-index: 1; overflow: hidden; border-block: 1px solid var(--line);
@@ -269,18 +283,20 @@
   @media (pointer: fine) { body, a, button, label, select { cursor: none; } .cursor, .cursor-ring { display: block; } }
 
   @media (max-width: 820px) {
-    #hero .hero-pin { padding: 14vh 16px 13vh; }
-    #hero .xhead { top: 104px; left: 16px; max-width: 70vw; }
+    #hero .hero-pin { height: 100vh; height: 100svh; padding: 14vh 16px calc(84px + env(safe-area-inset-bottom, 0px)); }
+    #hero .xhead { top: calc(80px + env(safe-area-inset-top, 0px)); left: 16px; right: 16px; max-width: none; }
+    .xhead h2 { font-size: 2.15rem; margin: 8px 0 2px; }
+    .xhead .rule { margin: 12px 0 0; }
     .xhead .spec, .xhead .xnote { display: none; }
     .xl { font-size: .66rem; padding: 4px 7px; }
     .xl small { display: none; }
-    .build-meter { bottom: 110px; left: 16px; }
-    .bm-bar { width: 70px; }
+    .build-meter { left: 16px; right: 16px; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); padding: 9px 14px; }
+    #hero .build-meter .mono { font-size: .64rem; letter-spacing: .1em; }
+    .bm-bar { flex: 1; width: auto; }
+    .scroll-cue { bottom: calc(128px + env(safe-area-inset-bottom, 0px)); padding: 12px 18px 10px; }
     nav ul { display: none; }
     #about .inner, #skills .inner, #flutter .inner, #blockchain .inner { max-width: 100%; width: 100%; padding: 24px; }
     #skills, #flutter { align-items: stretch; }
-    .flutter-grid { grid-template-columns: 1fr; }
-    .phone-wrap { justify-self: center; }
     .projects { grid-template-columns: 1fr; }
     .card { padding: 26px; min-height: 240px; }
     section { padding: 14vh 16px; }
@@ -325,6 +341,12 @@
   .dock { position: fixed; left: 6vw; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 58vw; }
   .dock .time { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: rgba(250, 247, 240, .85); border: 1px solid var(--line); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
   .dock input[type="range"] { width: 120px; accent-color: var(--accent); }
+  .dock .ico { display: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .dock .ico .on, .dock [aria-pressed="true"] .ico .off { display: none; }
+  .dock [aria-pressed="true"] .ico .on { display: inline; }
+  .dock .dock-log { display: none; }
+  .contact-inner { display: contents; }
+  .contact-inner > * { position: relative; z-index: 1; }
 
   .tip { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; max-width: 270px; padding: 9px 12px; border-radius: 12px; background: rgba(29, 26, 20, .9); color: #fff; font-size: .85rem; line-height: 1.45; }
   .toast { position: fixed; top: 78px; left: 50%; transform: translateX(-50%); z-index: 95; padding: 12px 18px; border-radius: 14px; background: rgba(29, 26, 20, .92); color: #fff; font-size: .92rem; box-shadow: 0 12px 40px rgba(0, 0, 0, .2); }
@@ -439,15 +461,70 @@
   .toggle input { accent-color: var(--accent); width: 18px; height: 18px; }
 
   @media (max-width: 820px) {
-    .dock { top: calc(64px + env(safe-area-inset-top, 0px)); bottom: auto; left: 16px; max-width: calc(100% - 32px); }
-    .dock .time { display: none; }
+    /* Phones: a solid top bar, round icon controls in a corner, and nothing parked over the content */
+    nav { padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; background: rgba(246, 241, 231, .86); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 1px 0 rgba(29, 26, 20, .08); }
+    .dock { top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 12px; max-width: none; gap: 8px; flex-wrap: nowrap; }
+    .dock .btn { position: relative; width: 42px; height: 42px; padding: 0; display: inline-grid; place-items: center; box-shadow: 0 6px 20px rgba(20, 30, 20, .12); }
+    .dock .btn[data-act="drive"], .dock .time { display: none; }
+    footer { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+    .dock .ico { display: block; }
+    .dock .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .dock .dock-log { display: none; }
+    .hud { display: none; }
+    body.driving .dock { top: calc(66px + env(safe-area-inset-top, 0px)); bottom: auto; }
+    body.driving .dock .dock-log { display: inline-grid; }
+    body.driving .hud { display: flex; top: calc(68px + env(safe-area-inset-top, 0px)); bottom: auto; right: 12px; padding: 8px 14px; }
+    body.driving .hud .spark { display: none; }
     .drive-hud { top: 120px; }
     .drive-hud .help, .map-label { display: none; }
-    .discover { top: auto; bottom: 110px; right: 16px; left: 16px; width: auto; }
+    .discover { top: calc(122px + env(safe-area-inset-top, 0px)); bottom: auto; right: 12px; left: 12px; width: auto; }
+    .prompt { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 32px); }
+    .touch { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+    .toast { top: calc(124px + env(safe-area-inset-top, 0px)); width: max-content; max-width: calc(100% - 32px); }
     .kpis { grid-template-columns: repeat(2, 1fr); }
     .dash-grid { grid-template-columns: 1fr; }
     .modal-card { padding: 24px; }
-    .prompt { bottom: 110px; }
+    .flutter-grid { grid-template-columns: 1fr; }
+    .phone-wrap { justify-self: center; }
+    .bignum { top: 9vh; font-size: clamp(5.5rem, 28vw, 8rem); -webkit-text-stroke-width: 1.5px; }
+    .contact-inner { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 30px 20px 28px; border-radius: 28px; background: rgba(250, 247, 240, .8); border: 1px solid rgba(255, 255, 255, .6); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 20px 60px rgba(20, 30, 20, .18); }
+    #contact h2 { font-size: 2.5rem; }
+    #hero .greet { color: #fff; }
+    .cta { width: 132px; height: 132px; margin-top: 30px; }
+    .socials { gap: 20px; }
+  }
+  /* Phones held sideways: the same compact chrome as upright phones, fitted to a short screen */
+  @media (max-height: 520px) and (pointer: coarse) {
+    nav { padding: calc(8px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); background: rgba(246, 241, 231, .86); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 1px 0 rgba(29, 26, 20, .08); }
+    nav ul, .xlabels, .xlines, .scroll-cue, .xhead .spec, .xhead .xnote, .hero-meta .tag { display: none; }
+    .dock { left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); max-width: none; gap: 8px; flex-wrap: nowrap; }
+    .dock .btn { position: relative; width: 40px; height: 40px; padding: 0; display: inline-grid; place-items: center; box-shadow: 0 6px 20px rgba(20, 30, 20, .12); }
+    .dock .btn[data-act="drive"], .dock .time, .dock .dock-log, .hud { display: none; }
+    .dock .ico { display: block; }
+    .dock .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    body.driving .dock { top: calc(58px + env(safe-area-inset-top, 0px)); bottom: auto; }
+    body.driving .dock .dock-log { display: inline-grid; }
+    body.driving .hud { display: flex; top: calc(58px + env(safe-area-inset-top, 0px)); bottom: auto; right: max(12px, env(safe-area-inset-right, 0px)); padding: 8px 14px; }
+    body.driving .hud .spark, body.driving .hud .gear { display: none; }
+    .discover { top: calc(108px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: 330px; }
+    .touch { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+    .touch button { width: 62px; height: 62px; }
+    .prompt { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+    .toast { top: calc(108px + env(safe-area-inset-top, 0px)); }
+    #hero .xhead { top: calc(66px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); }
+    .xhead h2 { font-size: 2rem; margin: 6px 0 0; }
+    .xhead .rule { margin: 10px 0 0; }
+    .build-meter { left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(62px + env(safe-area-inset-bottom, 0px)); padding: 8px 14px; }
+    #hero .hero-pin { padding: 70px max(16px, env(safe-area-inset-right, 0px)) calc(64px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+    #hero h1 { font-size: 4.2rem; }
+    .hero-meta { margin-top: 12px; }
+    .bignum { font-size: 8rem; top: 12vh; }
+    footer { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+    #contact { padding-top: 76px; }
+    .contact-inner { display: flex; flex-direction: column; align-items: center; width: min(620px, 100%); padding: 26px 24px; border-radius: 28px; background: rgba(250, 247, 240, .8); border: 1px solid rgba(255, 255, 255, .6); backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 20px 60px rgba(20, 30, 20, .18); }
+    #contact h2 { font-size: 2.6rem; }
+    .cta { width: 132px; height: 132px; margin-top: 30px; }
+    .socials { gap: 20px; }
   }
 </style>
 
@@ -504,9 +581,10 @@
 
 <div class="dock" aria-label="Scene controls">
   <button class="btn primary" data-act="drive">Take the wheel ↑</button>
-  <button class="btn" data-act="horn">Horn</button>
-  <button class="btn" data-act="sound" aria-pressed="false">Sound off</button>
-  <button class="btn" data-act="rain" aria-pressed="false">Rain</button>
+  <button class="btn" data-act="horn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.6"/><path d="M7.6 11h4.4l8-5v12l-8-5H7.6"/></svg><span class="lbl">Horn</span></button>
+  <button class="btn" data-act="sound" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5z"/><path class="on" d="M16.5 9c1.2 1.7 1.2 4.3 0 6M19 6.5c2.4 3.1 2.4 7.9 0 11"/><path class="off" d="m16.5 9.5 5 5m0-5-5 5"/></svg><span class="lbl">Sound off</span></button>
+  <button class="btn" data-act="rain" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15.5a4 4 0 0 1-.7-7.94A5.5 5.5 0 0 1 16.9 8a3.75 3.75 0 0 1 .1 7.5z"/><path d="m8.5 18.5-1 2.5m5-2.5-1 2.5m5-2.5-1 2.5"/></svg><span class="lbl">Rain</span></button>
+  <button class="btn dock-log" data-act="log"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.5A2.5 2.5 0 0 1 7.5 18H19v3H7.5M9 7.5h6M9 10.5h4"/></svg><span class="lbl">Logbook</span></button>
   <label class="time"><span class="mono">Time</span><input type="range" min="0" max="100" value="35" aria-label="Time of day"><button class="btn small" data-act="auto" hidden>Auto</button></label>
 </div>
 <div class="tip" hidden></div>
@@ -532,7 +610,7 @@
 <main>
   <section id="hero">
     <div class="hero-pin">
-    <div class="scroll-cue" aria-hidden="true"><span class="mouse"><i></i></span><span class="mono">Scroll down to assemble the jeep</span><span class="chev"><i></i><i></i></span></div>
+    <div class="scroll-cue" aria-hidden="true"><span class="mouse"><i></i></span><span class="mono"><span class="if-mouse">Scroll down</span><span class="if-touch">Swipe up</span> to assemble the jeep</span><span class="chev"><i></i><i></i></span></div>
     <div class="build-meter" aria-hidden="true"><span class="mono bm-label">Scroll to assemble the jeep</span><span class="bm-bar"><i></i></span><b class="mono bm-pct">0%</b></div>
     <div class="xhead">
       <span class="mono">Fig. 01 · Exploded view</span>
@@ -629,10 +707,12 @@
   </section>
 
   <section id="contact">
-    <div class="eyebrow mono">06 — Next steps · Final stop</div>
-    <h2 data-split>Got a problem worth solving?</h2>
-    <a class="cta magnetic" data-hover><span>Let's talk ↗</span></a>
-    <div class="socials mono"></div>
+    <div class="contact-inner">
+      <div class="eyebrow mono">06 — Next steps · Final stop</div>
+      <h2 data-split>Got a problem worth solving?</h2>
+      <a class="cta magnetic" data-hover><span>Let's talk ↗</span></a>
+      <div class="socials mono"></div>
+    </div>
   </section>
 </main>
 
@@ -723,6 +803,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 // Inside an embedded viewer (such as a claude.ai Artifact) file downloads and mailto: links are blocked,
 // so the resume opens as the on-page logbook and the email address is shown with a copy button
 const CAN_DOWNLOAD = window.self === window.top;
+const TOUCH = matchMedia('(hover: none) and (pointer: coarse)').matches;   // phones and tablets: swipe and tap, no keys
+const ASSEMBLE_HINT = TOUCH ? 'Swipe up to assemble' : 'Scroll to assemble the jeep';
 const resumeButton = (cls = 'btn') => CAN_DOWNLOAD
   ? `<a class="${cls}" href="resume.pdf" download>Download resume</a>`
   : `<button class="${cls}" data-act="log">View full resume</button>`;
@@ -788,6 +870,7 @@ await Promise.race([
    ========================================================= */
 const canvas = $('#webgl');
 const isMobile = innerWidth < 820;
+const lowPower = isMobile || (TOUCH && Math.min(innerWidth, innerHeight) < 520);   // any phone, upright or sideways: lighter grass, snow and shadows
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 const MAX_DPR = Math.min(devicePixelRatio, 1.5);
 let dpr = MAX_DPR, frameAvg = 16, dprCheck = 0;
@@ -924,7 +1007,7 @@ function updateEnv(elev, azim) {
 const sunDir = new THREE.Vector3();
 const sunLight = new THREE.DirectionalLight(0xfff4e6, 3);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+sunLight.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
 Object.assign(sunLight.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 200 });
 sunLight.shadow.bias = -0.0004;
 sunLight.shadow.normalBias = 0.04;
@@ -1034,7 +1117,7 @@ const GRASS_SPAN = 175, GRASS_BACK = 20;
 let grassMesh = null;
 const grassU = { uOffset: { value: 0 }, uTime: { value: 0 }, uDist: { value: 0 }, uX0: { value: 0 }, uD0: { value: 0 }, uSnow: snowU };
 {
-  const count = isMobile ? 30000 : 90000;
+  const count = lowPower ? 30000 : 90000;
   const blade = new THREE.PlaneGeometry(0.035, 1, 1, 4).translate(0, 0.5, 0);
   const pos = blade.attributes.position, nor = blade.attributes.normal;
   for (let i = 0; i < pos.count; i++) {
@@ -1158,7 +1241,7 @@ const flakeTex = canvasTexture(32, 32, (g, w, h) => {
   grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grd; g.fillRect(0, 0, w, h);
 });
-const SNOW = isMobile ? 1200 : 2600;
+const SNOW = lowPower ? 1200 : 2600;
 const snowPos = new Float32Array(SNOW * 3);
 for (let i = 0; i < SNOW; i++) snowPos.set([rand(-30, 30), rand(0, 26), rand(-70, 10)], i * 3);
 const snowGeo = new THREE.BufferGeometry();
@@ -1472,7 +1555,7 @@ function tree(side) {
     b.rotation.set(rand(-0.4, 0.4), 0, side * rand(0.35, 0.7) * (i === 0 ? 1 : pick([-1, 1])));
     g.add(b);
   }
-  const chunks = isMobile ? 4 : 6;
+  const chunks = lowPower ? 4 : 6;
   for (let i = 0; i < chunks; i++) {
     const w = rand(3.6, 5.0), x = cx + rand(-1.4, 1.4), y = h + rand(-0.3, 1.4), z = rand(-1.8, 1.8), r = rand(0, 6.28);
     const top = shrubOf(w);
@@ -2118,7 +2201,7 @@ const COLOR_KEYS = ['fog', 'tint'];
 STATES.forEach(s => COLOR_KEYS.forEach(k => { s[k] = new THREE.Color(s[k]); }));
 const numbers = (s, mobile) => ({
   camX: s.cam[0] * (mobile ? 0.5 : 1), camY: s.cam[1], camZ: s.cam[2] + (mobile ? 4 : 0),
-  lookX: s.look[0] * (mobile ? 0.2 : 1), lookY: s.look[1], lookZ: s.look[2],
+  lookX: s.look[0] * (mobile ? 0.2 : 1), lookY: s.look[1] - (mobile && s.zone === 'dawn' ? 1.7 : 0), lookZ: s.look[2],   // phone: lift the jeep clear of the name below it
   elev: s.elev, azim: s.azim, fogFar: s.fogFar, gopuram: s.gopuram, snow: s.snow ?? 0,
 });
 
@@ -2316,8 +2399,8 @@ function tick(now) {
 
   featuresTick(dt, step, rush, zoneState.zone);
   updateCamera(dt, rush, jolt);
+  adaptResolution(dt);                           // resize before drawing: a resize after it would blank this frame (a white flash)
   renderer.render(scene, camera);
-  adaptResolution(dt);
 
   const kmh = Math.round(speed * 4.2);
   if (kmh !== shownKmh) { hudSpeed.textContent = String(kmh).padStart(3, '0'); shownKmh = kmh; }
@@ -3003,7 +3086,7 @@ function discover(it) {
   sfx.blip();
   const card = ui.discover;
   card.style.setProperty('--c', CAT_COLORS[it.cat]);
-  card.innerHTML = `<span class="mono">${it.cat} · ${it.chapter.name}</span><h4>${it.title}</h4>${it.sub ? `<p>${it.sub}</p>` : ''}<span class="mono hint">E or click the place for details · ${foundCount}/${JOURNEY.items.length}</span>`;
+  card.innerHTML = `<span class="mono">${it.cat} · ${it.chapter.name}</span><h4>${it.title}</h4>${it.sub ? `<p>${it.sub}</p>` : ''}<span class="mono hint">${TOUCH ? 'Tap the place' : 'E or click the place'} for details · ${foundCount}/${JOURNEY.items.length}</span>`;
   card.hidden = false;
   card.classList.remove('in'); void card.offsetWidth; card.classList.add('in');
   clearTimeout(discover.t);
@@ -3095,7 +3178,7 @@ function startDrive() {
   kpis.reset();
   $('.dock [data-act="drive"]').textContent = 'Exit drive';
   $('.nav-start').textContent = 'Exit drive';
-  toast('<b>Resume Road</b> — follow the pins: every place along this road is a part of my resume. Hold ↑ to go, steer through the bends.', 5000);
+  toast(`<b>Resume Road</b> — follow the pins: every place along this road is a part of my resume. ${TOUCH ? 'Hold Gas to go, steer with ◀ ▶ through the bends.' : 'Hold ↑ to go, steer through the bends.'}`, 5000);
 }
 function exitDrive() {
   Object.assign(drive, { on: false, keys: {}, stopping: null, stopOpen: false });
@@ -3182,6 +3265,7 @@ ui.prompt.addEventListener('click', tryPitStop);
 
 /* ---- Camera: scroll poses, chase cam, pit-stop view, neutral orbit ---- */
 const camPos = new THREE.Vector3(0, 2, 8), camLook = new THREE.Vector3(), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
+const tallScreen = () => camera.aspect < 0.8;          // a phone (or tablet) held upright
 const garagePos = new THREE.Vector3(), garageLook = new THREE.Vector3(0, 1.4, 0);
 function updateCamera(dt, rush, jolt) {
   if (gear === 'N') {
@@ -3198,11 +3282,23 @@ function updateCamera(dt, rush, jolt) {
     wantPos.set(cur.camX + mouse.sx * 0.5, cur.camY + mouse.sy * 0.3, cur.camZ);
     wantLook.set(cur.lookX, cur.lookY, cur.lookZ);
     if (build.l < 1) {                                  // studio: a three-quarter front view, then out to the road
-      const a = build.a, sm = build.l * build.l * (3 - 2 * build.l), ang = 2.35 - a * 0.25, r = 10.5 - a * 1.6;
-      const shift = isMobile ? 0 : 1.9;                 // keep the jeep right of the encyclopedia heading
-      garagePos.set(Math.sin(ang) * r - Math.cos(ang) * shift, 3.6 - a * 0.9, Math.cos(ang) * r + Math.sin(ang) * shift);
-      garageLook.set(-Math.cos(ang) * shift, 1.3 - a * 0.3, Math.sin(ang) * shift);
-      wantPos.lerpVectors(garagePos, wantPos, sm);
+      const a = build.a, sm = build.l * build.l * (3 - 2 * build.l), h = 1.3 - a * 0.3;
+      if (tallScreen()) {
+        // A phone held upright: step back until the whole jeep fits across, and circle round to its back while it
+        // assembles, so the camera is already lined up with the road (not out among the trees) when the world appears
+        const fit = Math.max(1, (0.84 - 0.19 * a) / camera.aspect), ang = 2.35 - 2.15 * a * a * (3 - 2 * a), r = (10.5 - a * 1.6) * fit;
+        garagePos.set(Math.sin(ang) * r, h + (2.2 - 0.8 * a) * fit, Math.cos(ang) * r);
+        garageLook.set(0, h, 0);
+        const ra = Math.atan2(wantPos.x, wantPos.z), rr = Math.hypot(wantPos.x, wantPos.z);
+        const oa = ang + Math.atan2(Math.sin(ra - ang), Math.cos(ra - ang)) * sm, or = r + (rr - r) * sm;
+        wantPos.set(Math.sin(oa) * or, garagePos.y + (wantPos.y - garagePos.y) * sm, Math.cos(oa) * or);
+      } else {
+        const ang = 2.35 - a * 0.25, r = 10.5 - a * 1.6;
+        const shift = isMobile ? 0 : 1.9;               // keep the jeep right of the encyclopedia heading
+        garagePos.set(Math.sin(ang) * r - Math.cos(ang) * shift, 3.6 - a * 0.9, Math.cos(ang) * r + Math.sin(ang) * shift);
+        garageLook.set(-Math.cos(ang) * shift, h, Math.sin(ang) * shift);
+        wantPos.lerpVectors(garagePos, wantPos, sm);
+      }
       wantLook.lerpVectors(garageLook, wantLook, sm);
     }
   }
@@ -3585,8 +3681,40 @@ const callouts = XLABELS.map(([name, title, spec]) => {
   const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
   dot.setAttribute('r', 3);
   xSvg.append(line, dot);
-  return { part, el, line, dot };
+  return { name, part, el, line, dot, x: 0, y: 0, w: 0 };
 }).filter(Boolean);
+const showCallout = (c, show) => { c.el.style.display = c.line.style.display = c.dot.style.display = show ? '' : 'none'; };
+function drawCallout(c, lx, ly) {
+  c.line.setAttribute('x1', c.x); c.line.setAttribute('y1', c.y); c.line.setAttribute('x2', lx); c.line.setAttribute('y2', ly);
+  c.dot.setAttribute('cx', c.x); c.dot.setAttribute('cy', c.y);
+}
+// A phone held upright: the jeep fills the width, so a few callouts stack in rows above and below it
+const PORTRAIT_LABELS = ['windshield', 'steering', 'bonnet', 'spare', 'wheel', 'chassis'];
+const jeepBox = new THREE.Box3(), boxPt = new THREE.Vector3();
+function layoutPortraitCallouts() {
+  jeepBox.setFromObject(jeepRoot);
+  let top = Infinity, bottom = -Infinity;
+  for (let i = 0; i < 8; i++) {
+    boxPt.set(i & 1 ? jeepBox.max.x : jeepBox.min.x, i & 2 ? jeepBox.max.y : jeepBox.min.y, i & 4 ? jeepBox.max.z : jeepBox.min.z).project(camera);
+    const y = (-boxPt.y * 0.5 + 0.5) * innerHeight;
+    top = Math.min(top, y); bottom = Math.max(bottom, y);
+  }
+  const mid = (top + bottom) / 2, up = [], down = [];
+  callouts.forEach(c => {
+    c.part.getWorldPosition(pv).project(camera);
+    const show = pv.z <= 1 && PORTRAIT_LABELS.includes(c.name);
+    showCallout(c, show);
+    if (!show) return;
+    c.x = (pv.x * 0.5 + 0.5) * innerWidth; c.y = (-pv.y * 0.5 + 0.5) * innerHeight;
+    (c.y < mid ? up : down).push(c);
+  });
+  [[up, -1], [down, 1]].forEach(([list, dir]) => list.sort((p, q) => p.x - q.x).forEach((c, k) => {
+    const w = c.w || (c.w = c.el.offsetWidth) || 90;
+    const lx = Math.min(Math.max(c.x, 12 + w / 2), innerWidth - 12 - w / 2), ly = (dir < 0 ? top : bottom) + dir * (14 + (k % 2) * 30);
+    c.el.style.transform = `translate(${lx}px, ${ly}px) translate(-50%, ${dir < 0 ? '-100%' : '0'})`;
+    drawCallout(c, lx, ly);
+  }));
+}
 const heroCopy = $('.hero-copy'), xHead = $('.xhead'), pv = new THREE.Vector3();
 function updateStudio() {
   const l = build.l, s = 1 - l, sm = l * l * (3 - 2 * l);
@@ -3607,20 +3735,21 @@ function updateStudio() {
   const vis = (1 - clamp01(build.a / 0.7)) * s;
   xLayer.style.opacity = xSvg.style.opacity = vis;
   if (vis < 0.01) return;
-  callouts.forEach(({ part, el, line, dot }, i) => {
-    part.getWorldPosition(pv).project(camera);
-    if (pv.z > 1) { el.style.display = 'none'; return; }
-    const x = (pv.x * 0.5 + 0.5) * innerWidth, y = (-pv.y * 0.5 + 0.5) * innerHeight;
+  if (tallScreen()) { layoutPortraitCallouts(); return; }
+  callouts.forEach((c, i) => {
+    c.part.getWorldPosition(pv).project(camera);
+    showCallout(c, pv.z <= 1);
+    if (pv.z > 1) return;
+    const x = c.x = (pv.x * 0.5 + 0.5) * innerWidth, y = c.y = (-pv.y * 0.5 + 0.5) * innerHeight;
     const fitsLeft = x - 340 > (isMobile ? 0 : 500);   // left-hand labels must clear the encyclopedia heading
     const right = (x > innerWidth * 0.5 || !fitsLeft) && x + 340 < innerWidth, lx = x + (right ? 80 + (i % 2) * 40 : -80 - (i % 2) * 40), ly = y - 36 - (i % 4) * 28;   // never run off the edge
-    el.style.display = '';
-    el.style.transform = `translate(${lx}px, ${ly}px) translate(${right ? '0' : '-100%'}, -50%)`;
-    line.setAttribute('x1', x); line.setAttribute('y1', y); line.setAttribute('x2', lx); line.setAttribute('y2', ly);
-    dot.setAttribute('cx', x); dot.setAttribute('cy', y);
+    c.el.style.transform = `translate(${lx}px, ${ly}px) translate(${right ? '0' : '-100%'}, -50%)`;
+    drawCallout(c, lx, ly);
   });
 }
 const scrollCue = $('.scroll-cue');
 const buildMeter = $('.build-meter'), bmPct = $('.bm-pct'), bmBar = $('.bm-bar i'), bmLabel = $('.bm-label');
+bmLabel.textContent = ASSEMBLE_HINT;
 function updateBuild(dt) {
   const p = scrollY / innerHeight, k = 1 - Math.pow(0.0005, dt);
   const target = drive.on ? 1 : clamp01(p / 1.3), leave = drive.on ? 1 : clamp01((p - 1.45) / 0.6);
@@ -3643,7 +3772,7 @@ function updateBuild(dt) {
     }
     if (audio.on) tone(audio.ctx, { type: 'sawtooth', f0: 55, f1: 170, t0: audio.ctx.currentTime, dur: 0.8, gain: 0.08, dest: audio.master });
   }
-  if (build.a < 0.92 && build.done) { build.done = false; bmLabel.textContent = 'Scroll to assemble the jeep'; }
+  if (build.a < 0.92 && build.done) { build.done = false; bmLabel.textContent = ASSEMBLE_HINT; }
 }
 
 
@@ -3658,9 +3787,10 @@ $('.dock').addEventListener('click', e => {
     ensureAudio();
     audio.on = !audio.on;
     b.setAttribute('aria-pressed', audio.on);
-    b.textContent = audio.on ? 'Sound on' : 'Sound off';
+    b.querySelector('.lbl').textContent = audio.on ? 'Sound on' : 'Sound off';
   }
   if (act === 'rain') { weather.rain = !weather.rain; b.setAttribute('aria-pressed', weather.rain); }
+  if (act === 'log') openLogbook();
   if (act === 'auto') { weather.time = null; autoBtn.hidden = true; }
 });
 $('.drive-hud [data-act="exit"]').addEventListener('click', exitDrive);
@@ -3946,10 +4076,10 @@ if (!reduceMotion) {
   gsap.from('.socials a', { y: 30, opacity: 0, duration: 0.7, ease: 'back.out(2)', stagger: 0.08, scrollTrigger: { trigger: '.socials', start: 'top 95%' } });
 
   // Case-study cards swing in from alternate sides
-  $$('.card').forEach((c, i) => gsap.from(c, {
-    rotateY: i % 2 ? -32 : 32, x: i % 2 ? 140 : -140, transformPerspective: 1000, duration: 1.3, ease: 'expo.out',
-    scrollTrigger: { trigger: c, start: 'top 94%' },
-  }));
+  // (on a phone they tip up from below instead, so nothing pokes past the screen edge)
+  $$('.card').forEach((c, i) => gsap.from(c, innerWidth < 820
+    ? { rotateX: 24, y: 90, opacity: 0, transformPerspective: 1000, transformOrigin: '50% 0%', duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: c, start: 'top 94%' } }
+    : { rotateY: i % 2 ? -32 : 32, x: i % 2 ? 140 : -140, transformPerspective: 1000, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: c, start: 'top 94%' } }));
 
   // Scroll speed: cards and numbers lean, and the achievements strip speeds up (and reverses on the way back up)
   const track = $('.marquee .track');
